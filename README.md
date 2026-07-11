@@ -45,8 +45,8 @@ Das Projekt entstand im Rahmen einer Lehrveranstaltung und dient dazu, die mathe
 Repository klonen:
 
 ```bash
-git clone <repository-url>
-cd <repository>
+git clone https://github.com/saikonosonzai/Raytracer_with_Quadrics.git
+cd Raytracer_with_Quadrics
 ```
 
 Benötigte Bibliotheken installieren:

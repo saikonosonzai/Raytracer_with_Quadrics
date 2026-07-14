@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Quadric Lab — Strahl & Fläche verstehen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<style>
+  :root{
+    --bg-0:#081826;
+    --bg-1:#0c2136;
+    --bg-2:#0f2a44;
+    --panel:#0e2740;
+    --grid-major:#1e3f5f;
+    --grid-minor:#152f4a;
+    --paper-line:#28587f;
+    --text-hi:#eaf3fb;
+    --text-mid:#9fbdd6;
+    --text-dim:#5f8099;
+    --ray:#ffb454;
+    --surface:#4fd1c5;
+    --surface-fill:rgba(79,209,197,0.14);
+    --normal:#ff6f9c;
+    --light:#f2c94c;
+    --danger:#ff6b6b;
+    --ok:#6bffb0;
+    --f-display:'Space Grotesk', sans-serif;
+    --f-body:'IBM Plex Sans', sans-serif;
+    --f-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:
+      radial-gradient(ellipse at 15% -10%, #123252 0%, transparent 55%),
+      var(--bg-0);
+    color:var(--text-hi);
+    font-family:var(--f-body);
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{display:flex; min-height:100vh;}
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:250px; flex:0 0 250px;
+    background:linear-gradient(180deg,var(--bg-1),var(--bg-0));
+    border-right:1px solid var(--grid-major);
+    padding:28px 0 20px;
+    position:sticky; top:0; height:100vh; overflow-y:auto;
+  }
+  .brand{
+    padding:0 22px 22px;
+    border-bottom:1px solid var(--grid-major);
+    margin-bottom:10px;
+  }
+  .brand .kicker{
+    font-family:var(--f-mono); font-size:11px; letter-spacing:.14em;
+    color:var(--surface); text-transform:uppercase;
+  }
+  .brand h1{
+    font-family:var(--f-display); font-size:21px; font-weight:700;
+    margin:6px 0 4px; line-height:1.15; color:var(--text-hi);
+  }
+  .brand p{margin:0; font-size:12.5px; color:var(--text-dim); line-height:1.5;}
+
+  .navlist{list-style:none; margin:14px 0 0; padding:0;}
+  .navlist button{
+    all:unset; cursor:pointer; display:flex; align-items:baseline; gap:10px;
+    width:100%; padding:11px 22px; box-sizing:border-box;
+    border-left:2px solid transparent;
+    color:var(--text-mid); font-size:13.5px;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .navlist button .num{
+    font-family:var(--f-mono); font-size:11px; color:var(--text-dim); flex:0 0 30px;
+  }
+  .navlist button:hover{background:rgba(79,209,197,0.06); color:var(--text-hi);}
+  .navlist button.active{
+    background:rgba(79,209,197,0.10); color:var(--text-hi);
+    border-left-color:var(--surface);
+  }
+  .navlist button.active .num{color:var(--surface);}
+
+  /* ---------- Main ---------- */
+  .main{flex:1; min-width:0; padding:40px 48px 90px; max-width:980px;}
+  .section{display:none; animation:fade .35s ease;}
+  .section.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  .eyebrow{
+    font-family:var(--f-mono); font-size:12px; letter-spacing:.12em;
+    color:var(--surface); text-transform:uppercase; margin-bottom:8px;
+  }
+  h2{
+    font-family:var(--f-display); font-size:30px; font-weight:700; margin:0 0 10px;
+    color:var(--text-hi);
+  }
+  .lede{color:var(--text-mid); font-size:15px; line-height:1.65; max-width:640px; margin:0 0 22px;}
+
+  .formula-box{
+    background:var(--panel); border:1px solid var(--grid-major);
+    border-left:3px solid var(--surface);
+    border-radius:4px; padding:16px 20px; margin:0 0 22px;
+    overflow-x:auto;
+  }
+  .formula-box .katex{color:var(--text-hi); font-size:1.05em;}
+  .formula-note{font-family:var(--f-mono); font-size:11.5px; color:var(--text-dim); margin-top:8px;}
+
+  .lab{
+    display:grid; grid-template-columns:1fr 300px; gap:20px;
+    background:var(--bg-1); border:1px solid var(--grid-major); border-radius:8px;
+    padding:20px; margin-bottom:26px;
+  }
+  @media (max-width:800px){ .lab{grid-template-columns:1fr;} }
+
+  .canvas-wrap{
+    background:var(--bg-0); border:1px solid var(--grid-minor); border-radius:6px;
+    position:relative; overflow:hidden;
+  }
+  canvas{display:block; width:100%; touch-action:none;}
+
+  .controls{display:flex; flex-direction:column; gap:16px;}
+  .ctrl-group label{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-size:12px; color:var(--text-mid); margin-bottom:6px; font-family:var(--f-mono);
+  }
+  .ctrl-group label .val{color:var(--light); font-weight:600;}
+  input[type=range]{
+    -webkit-appearance:none; width:100%; height:4px; border-radius:2px;
+    background:var(--grid-major); outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:14px; height:14px; border-radius:50%;
+    background:var(--surface); border:2px solid var(--bg-0); cursor:pointer;
+    box-shadow:0 0 0 2px var(--surface);
+  }
+  .seg{display:flex; gap:6px; flex-wrap:wrap;}
+  .seg button{
+    all:unset; cursor:pointer; font-family:var(--f-mono); font-size:11.5px;
+    padding:7px 10px; border-radius:4px; border:1px solid var(--grid-major);
+    color:var(--text-mid); background:var(--bg-0);
+  }
+  .seg button.active{border-color:var(--surface); color:var(--surface); background:rgba(79,209,197,.08);}
+  .toggle-btn{
+    all:unset; cursor:pointer; font-family:var(--f-mono); font-size:11.5px;
+    padding:8px 12px; border-radius:4px; border:1px solid var(--grid-major);
+    color:var(--text-mid); background:var(--bg-0); text-align:center;
+  }
+  .toggle-btn.on{border-color:var(--light); color:var(--light); background:rgba(242,201,76,.08);}
+
+  .readout{
+    font-family:var(--f-mono); font-size:12px; color:var(--text-mid);
+    background:var(--bg-0); border:1px solid var(--grid-minor); border-radius:6px;
+    padding:12px 14px; line-height:1.85;
+  }
+  .readout .row{display:flex; justify-content:space-between; gap:10px;}
+  .readout .row span:first-child{color:var(--text-dim);}
+  .readout .hi{color:var(--text-hi); font-weight:600;}
+  .readout .ok{color:var(--ok);}
+  .readout .danger{color:var(--danger);}
+  .readout .light{color:var(--light);}
+
+  .hint{
+    font-size:12.5px; color:var(--text-dim); margin-top:4px; font-family:var(--f-mono);
+  }
+  .drag-hint{
+    position:absolute; bottom:8px; left:10px; font-family:var(--f-mono); font-size:10.5px;
+    color:var(--text-dim); pointer-events:none; letter-spacing:.03em;
+  }
+
+  footer.note{
+    max-width:640px; color:var(--text-dim); font-size:12.5px; line-height:1.7;
+    border-top:1px solid var(--grid-major); padding-top:16px; margin-top:8px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <nav class="sidebar">
+    <div class="brand">
+      <div class="kicker">Ray Tracing of Quadrics</div>
+      <h1>Quadric Lab</h1>
+      <p>Jede Formel aus dem Bericht — zum Anfassen. Ziehen, schieben, verstehen.</p>
+    </div>
+    <ul class="navlist" id="nav"></ul>
+  </nav>
+
+  <main class="main" id="main"></main>
+</div>
+
+<script>
+/* =========================================================================
+   DATA: sections
+   ========================================================================= */
+const SECTIONS = [
+  {id:'ray',    num:'2.1', label:'Strahlgleichung'},
+  {id:'quadric',num:'2.2', label:'Implizite Quadrik'},
+  {id:'inter',  num:'3.2', label:'Strahl–Quadrik-Schnitt'},
+  {id:'normal', num:'3.3', label:'Oberflächennormale'},
+  {id:'camera', num:'3.4', label:'Perspektivische Kamera'},
+  {id:'light',  num:'3.5', label:'Lambert-Beleuchtung'},
+  {id:'shadow', num:'3.6', label:'Schattenstrahlen'},
+];
+
+const nav = document.getElementById('nav');
+const main = document.getElementById('main');
+SECTIONS.forEach(s=>{
+  const li = document.createElement('li');
+  const btn = document.createElement('button');
+  btn.innerHTML = `<span class="num">${s.num}</span><span>${s.label}</span>`;
+  btn.dataset.id = s.id;
+  btn.onclick = ()=>showSection(s.id);
+  li.appendChild(btn);
+  nav.appendChild(li);
+});
+
+function showSection(id){
+  document.querySelectorAll('.section').forEach(el=>el.classList.toggle('active', el.id===id));
+  document.querySelectorAll('.navlist button').forEach(b=>b.classList.toggle('active', b.dataset.id===id));
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* =========================================================================
+   CANVAS HELPERS
+   ========================================================================= */
+function setupCanvas(canvas, cssW, cssH){
+  const dpr = window.devicePixelRatio || 1;
+  canvas.style.width = cssW+'px';
+  canvas.style.height = cssH+'px';
+  canvas.width = cssW*dpr;
+  canvas.height = cssH*dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return ctx;
+}
+
+// world <-> pixel transform: world y-up, pixel y-down
+function makeXform(cssW, cssH, worldHalfW){
+  const scale = cssW / (2*worldHalfW);
+  const cx = cssW/2, cy = cssH/2;
+  return {
+    scale,
+    toPx:(x,y)=>[cx + x*scale, cy - y*scale],
+    toWorld:(px,py)=>[(px-cx)/scale, (cy-py)/scale],
+  };
+}
+
+function drawGrid(ctx, cssW, cssH, xf, step=1){
+  ctx.save();
+  ctx.lineWidth = 1;
+  const [wx0,wy0] = xf.toWorld(0,cssH);
+  const [wx1,wy1] = xf.toWorld(cssW,0);
+  ctx.strokeStyle = getCSS('--grid-minor');
+  for(let x=Math.ceil(wx0/step)*step; x<=wx1; x+=step){
+    const [px] = xf.toPx(x,0);
+    ctx.beginPath(); ctx.moveTo(px,0); ctx.lineTo(px,cssH); ctx.stroke();
+  }
+  for(let y=Math.ceil(wy0/step)*step; y<=wy1; y+=step){
+    const [,py] = xf.toPx(0,y);
+    ctx.beginPath(); ctx.moveTo(0,py); ctx.lineTo(cssW,py); ctx.stroke();
+  }
+  // axes
+  ctx.strokeStyle = getCSS('--grid-major');
+  ctx.lineWidth = 1.2;
+  const [ax] = xf.toPx(0,0);
+  ctx.beginPath(); ctx.moveTo(ax,0); ctx.lineTo(ax,cssH); ctx.stroke();
+  const [,ay] = xf.toPx(0,0);
+  ctx.beginPath(); ctx.moveTo(0,ay); ctx.lineTo(cssW,ay); ctx.stroke();
+  ctx.restore();
+}
+
+function getCSS(varName){
+  return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+}
+
+function drawArrow(ctx, xf, from, to, color, width=2){
+  const [x0,y0]=xf.toPx(from[0],from[1]);
+  const [x1,y1]=xf.toPx(to[0],to[1]);
+  ctx.save();
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=width; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+  const ang = Math.atan2(y1-y0, x1-x0);
+  const len=9, spread=0.42;
+  ctx.beginPath();
+  ctx.moveTo(x1,y1);
+  ctx.lineTo(x1-len*Math.cos(ang-spread), y1-len*Math.sin(ang-spread));
+  ctx.lineTo(x1-len*Math.cos(ang+spread), y1-len*Math.sin(ang+spread));
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawPoint(ctx, xf, p, color, r=5, label){
+  const [px,py]=xf.toPx(p[0],p[1]);
+  ctx.save();
+  ctx.fillStyle=color;
+  ctx.beginPath(); ctx.arc(px,py,r,0,Math.PI*2); ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle=getCSS('--bg-0'); ctx.stroke();
+  if(label){
+    ctx.font='11px IBM Plex Mono, monospace';
+    ctx.fillStyle=getCSS('--text-hi');
+    ctx.fillText(label, px+9, py-9);
+  }
+  ctx.restore();
+}
+
+function drawLine(ctx, xf, from, to, color, width=1.6, dash=[]){
+  const [x0,y0]=xf.toPx(from[0],from[1]);
+  const [x1,y1]=xf.toPx(to[0],to[1]);
+  ctx.save();
+  ctx.strokeStyle=color; ctx.lineWidth=width; ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+  ctx.restore();
+}
+
+// draggable point manager
+function makeDraggable(canvas, xf, points, onChange){
+  let active = null;
+  function hit(px,py){
+    for(const key in points){
+      const p = points[key];
+      if(p.fixed) continue;
+      const [ppx,ppy] = xf.toPx(p.x,p.y);
+      if(Math.hypot(ppx-px, ppy-py) < 14) return key;
+    }
+    return null;
+  }
+  function pos(e){
+    const rect = canvas.getBoundingClientRect();
+    const cx = (e.touches? e.touches[0].clientX : e.clientX) - rect.left;
+    const cy = (e.touches? e.touches[0].clientY : e.clientY) - rect.top;
+    return [cx,cy];
+  }
+  function down(e){
+    const [px,py]=pos(e);
+    const key = hit(px,py);
+    if(key){ active=key; e.preventDefault(); }
+  }
+  function move(e){
+    if(!active) return;
+    const [px,py]=pos(e);
+    const [wx,wy] = xf.toWorld(px,py);
+    points[active].x = wx; points[active].y = wy;
+    onChange(active);
+    e.preventDefault();
+  }
+  function up(){ active=null; }
+  canvas.addEventListener('mousedown', down);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', up);
+  canvas.addEventListener('touchstart', down, {passive:false});
+  canvas.addEventListener('touchmove', move, {passive:false});
+  window.addEventListener('touchend', up);
+}
+
+function fmt(n, d=2){ return (Object.is(n,-0)?0:n).toFixed(d); }
+
+function renderKatex(el, tex, displayMode=true){
+  katex.render(tex, el, {throwOnError:false, displayMode});
+}
+
+/* =========================================================================
+   SECTION 2.1 — RAY
+   ========================================================================= */
+(function(){
+  const sec = document.createElement('section');
+  sec.className='section'; sec.id='ray';
+  sec.innerHTML = `
+    <div class="eyebrow">§2.1 Grundlage</div>
+    <h2>Die Strahlgleichung</h2>
+    <p class="lede">Ein Strahl startet in einem Ursprung <b>o</b> und läuft entlang einer normierten Richtung <b>d</b>.
+    Der Parameter <b>t</b> ist die Distanz entlang des Strahls. Ziehe <span style="color:var(--ray)">o</span> und
+    <span style="color:var(--surface)">d</span> im Bild, oder schiebe t.</p>
+    <div class="formula-box" id="ray-formula"></div>
+    <div class="lab">
+      <div class="canvas-wrap"><canvas id="ray-canvas"></canvas>
+        <div class="drag-hint">o und d-Spitze sind ziehbar</div>
+      </div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <label>t <span class="val" id="ray-t-val">1.00</span></label>
+          <input type="range" id="ray-t" min="-2" max="4" step="0.01" value="1">
+        </div>
+        <div class="readout" id="ray-readout"></div>
+      </div>
+    </div>
+    <footer class="note">In 3D besitzt <b>o</b> und <b>d</b> je drei Komponenten; hier zeigen wir den Fall in der Ebene (2D), die Struktur der Gleichung ist identisch.</footer>
+  `;
+  main.appendChild(sec);
+  renderKatex(sec.querySelector('#ray-formula'), `\\boldsymbol{r}(t) = \\boldsymbol{o} + t\\,\\boldsymbol{d}, \\qquad t \\ge 0`);
+
+  const canvas = sec.querySelector('#ray-canvas');
+  const W=600,H=340;
+  const ctx = setupCanvas(canvas,W,H);
+  const xf = makeXform(W,H,6);
+
+  const state = { o:{x:-3,y:-1.2}, dHandle:{x:-1.2,y:1.4} };
+  const tSlider = sec.querySelector('#ray-t');
+  const tVal = sec.querySelector('#ray-t-val');
+  const readout = sec.querySelector('#ray-readout');
+
+  function dirVec(){
+    const dx = state.dHandle.x - state.o.x, dy = state.dHandle.y - state.o.y;
+    const len = Math.hypot(dx,dy) || 1;
+    return [dx/len, dy/len];
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    drawGrid(ctx,W,H,xf,1);
+    const [dx,dy] = dirVec();
+    const t = parseFloat(tSlider.value);
+    tVal.textContent = fmt(t,2);
+    // full ray line (light)
+    drawLine(ctx,xf,[state.o.x-dx*8, state.o.y-dy*8],[state.o.x+dx*8,state.o.y+dy*8], getCSS('--grid-major'), 1, [3,4]);
+    // ray from o forward
+    drawArrow(ctx,xf,[state.o.x,state.o.y],[state.o.x+dx*2.6,state.o.y+dy*2.6], getCSS('--ray'), 2.4);
+    // point at t
+    const px = state.o.x + t*dx, py = state.o.y + t*dy;
+    drawPoint(ctx,xf,[state.o.x,state.o.y], getCSS('--ray'), 6, 'o');
+    drawPoint(ctx,xf,[px,py], getCSS('--text-hi'), 6, 'r(t)');
+    // direction handle
+    drawPoint(ctx,xf,[state.dHandle.x,state.dHandle.y], getCSS('--surface'), 6, 'd');
+
+    readout.innerHTML = `
+      <div class="row"><span>o</span><span class="hi">(${fmt(state.o.x)}, ${fmt(state.o.y)})</span></div>
+      <div class="row"><span>d (normiert)</span><span class="hi">(${fmt(dx)}, ${fmt(dy)})</span></div>
+      <div class="row"><span>t</span><span class="light">${fmt(t)}</span></div>
+      <div class="row"><span>r(t) = o + t·d</span><span class="ok">(${fmt(px)}, ${fmt(py)})</span></div>
+    `;
+  }
+  makeDraggable(canvas, xf, {o:state.o, dHandle:state.dHandle}, draw);
+  tSlider.addEventListener('input', draw);
+  draw();
+})();
+
+/* =========================================================================
+   SECTION 2.2 — QUADRIC (2D cross-section analogue)
+   ========================================================================= */
+(function(){
+  const sec = document.createElement('section');
+  sec.className='section'; sec.id='quadric';
+  sec.innerHTML = `
+    <div class="eyebrow">§2.2 Grundlage</div>
+    <h2>Implizite Quadrik: Q, b, c</h2>
+    <p class="lede">Jede Quadrik — Kugel, Ellipsoid, Zylinder — folgt derselben Form
+    <span style="color:var(--surface)">f(x) = xᵀQx + bᵀx + c = 0</span>. Nur Q, b und c unterscheiden sich.
+    Wähle einen Typ und beobachte, wie sich die Matrix live aus den Parametern ergibt (hier als 2×2-Schnitt zur Anschauung).</p>
+    <div class="formula-box" id="quad-formula"></div>
+    <div class="lab">
+      <div class="canvas-wrap"><canvas id="quad-canvas"></canvas>
+        <div class="drag-hint">Mittelpunkt ziehbar</div>
+      </div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <label>Typ</label>
+          <div class="seg" id="quad-type">
+            <button data-t="sphere" class="active">Kugel</button>
+            <button data-t="ellipsoid">Ellipsoid</button>
+            <button data-t="cylinder">Zylinder</button>
+          </div>
+        </div>
+        <div class="ctrl-group" id="quad-r-group">
+          <label>Radius r <span class="val" id="quad-r-val">1.50</span></label>
+          <input type="range" id="quad-r" min="0.3" max="4" step="0.05" value="1.5">
+        </div>
+        <div class="ctrl-group" id="quad-ay-group" style="display:none">
+          <label>Halbachse a_y <span class="val" id="quad-ay-val">2.20</span></label>
+          <input type="range" id="quad-ay" min="0.3" max="4" step="0.05" value="2.2">
+        </div>
+        <div class="readout" id="quad-readout"></div>
+      </div>
+    </div>
+    <footer class="note">Zylinder: die Achse steht hier senkrecht zur Bildebene (entlang y), daher erscheint der Querschnitt als Band zwischen zwei Geraden — die Matrix P = I − aaᵀ mit a = (0,1) hat Rang 1.</footer>
+  `;
+  main.appendChild(sec);
+  renderKatex(sec.querySelector('#quad-formula'), `f(\\boldsymbol{x}) = \\boldsymbol{x}^{T}Q\\boldsymbol{x} + \\boldsymbol{b}^{T}\\boldsymbol{x} + c = 0`);
+
+  const canvas = sec.querySelector('#quad-canvas');
+  const W=600,H=340;
+  const ctx = setupCanvas(canvas,W,H);
+  const xf = makeXform(W,H,6);
+
+  const state = { m:{x:0.4,y:0.2}, type:'sphere', r:1.5, ax:1.5, ay:2.2 };
+  const readout = sec.querySelector('#quad-readout');
+  const rSlider = sec.querySelector('#quad-r');
+  const rVal = sec.querySelector('#quad-r-val');
+  const aySlider = sec.querySelector('#quad-ay');
+  const ayVal = sec.querySelector('#quad-ay-val');
+
+  sec.querySelectorAll('#quad-type button').forEach(b=>{
+    b.onclick=()=>{
+      sec.querySelectorAll('#quad-type button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      state.type = b.dataset.t;
+      sec.querySelector('#quad-ay-group').style.display = state.type==='ellipsoid' ? '' : 'none';
+      sec.querySelector('#quad-r-group').style.display = state.type==='ellipsoid' ? 'none' : '';
+      draw();
+    };
+  });
+  rSlider.addEventListener('input', ()=>{state.r=parseFloat(rSlider.value); state.ax=state.r; draw();});
+  aySlider.addEventListener('input', ()=>{state.ay=parseFloat(aySlider.value); draw();});
+
+  function getQbc(){
+    const m=[state.m.x, state.m.y];
+    if(state.type==='sphere'){
+      const Q=[[1,0],[0,1]];
+      const b=[-2*m[0], -2*m[1]];
+      const c=m[0]*m[0]+m[1]*m[1]-state.r*state.r;
+      return {Q,b,c};
+    }
+    if(state.type==='ellipsoid'){
+      const D=[[1/(state.ax*state.ax),0],[0,1/(state.ay*state.ay)]];
+      const Dm=[D[0][0]*m[0], D[1][1]*m[1]];
+      const b=[-2*Dm[0], -2*Dm[1]];
+      const c=(m[0]*Dm[0]+m[1]*Dm[1])-1;
+      return {Q:D,b,c};
+    }
+    // cylinder cross-section: axis along y => P = I - a a^T, a=(0,1)
+    const P=[[1,0],[0,0]];
+    const p=[m[0],0];
+    const Pp=[p[0],0];
+    const b=[-2*Pp[0], -2*Pp[1]];
+    const c=(p[0]*Pp[0])-state.r*state.r;
+    return {Q:P,b,c};
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    drawGrid(ctx,W,H,xf,1);
+    const {Q,b,c} = getQbc();
+    ctx.save();
+    ctx.strokeStyle=getCSS('--surface'); ctx.lineWidth=2.4;
+    ctx.fillStyle=getCSS('--surface-fill');
+    if(state.type==='sphere' || state.type==='ellipsoid'){
+      const rx = state.type==='sphere'? state.r : state.ax;
+      const ry = state.type==='sphere'? state.r : state.ay;
+      const [cx,cy]=xf.toPx(state.m.x,state.m.y);
+      ctx.beginPath();
+      ctx.ellipse(cx,cy, rx*xf.scale, ry*xf.scale, 0,0,Math.PI*2);
+      ctx.fill(); ctx.stroke();
+    } else {
+      const x0=state.m.x-state.r, x1=state.m.x+state.r;
+      const [px0]=xf.toPx(x0,0); const [px1]=xf.toPx(x1,0);
+      ctx.fillRect(px0,0,px1-px0,H);
+      ctx.beginPath(); ctx.moveTo(px0,0); ctx.lineTo(px0,H); ctx.moveTo(px1,0); ctx.lineTo(px1,H); ctx.stroke();
+    }
+    ctx.restore();
+    drawPoint(ctx,xf,[state.m.x,state.m.y], getCSS('--ray'), 6, state.type==='cylinder'?'p':'m');
+
+    const mat = q=>`\\begin{bmatrix}${fmt(q[0][0])}&${fmt(q[0][1])}\\\\${fmt(q[1][0])}&${fmt(q[1][1])}\\end{bmatrix}`;
+    readout.innerHTML = `<div id="quad-mat" style="margin-bottom:8px"></div>
+      <div class="row"><span>b</span><span class="hi">(${fmt(b[0])}, ${fmt(b[1])})</span></div>
+      <div class="row"><span>c</span><span class="light">${fmt(c)}</span></div>`;
+    renderKatex(sec.querySelector('#quad-mat'), `Q=${mat(Q)}`, true);
+  }
+  makeDraggable(canvas, xf, {m:state.m}, draw);
+  draw();
+})();
+
+/* =========================================================================
+   SECTION 3.2 — INTERSECTION
+   ========================================================================= */
+(function(){
+  const sec = document.createElement('section');
+  sec.className='section'; sec.id='inter';
+  sec.innerHTML = `
+    <div class="eyebrow">§3.2 Kernstück</div>
+    <h2>Strahl–Quadrik-Schnitt</h2>
+    <p class="lede">Einsetzen von r(t) in f(x)=0 liefert eine quadratische Gleichung
+    At² + Bt + C = 0. Ziehe Ursprung <span style="color:var(--ray)">o</span> und Richtung
+    <span style="color:var(--ray)">d</span> — beobachte live, wie A, B, C und Δ den Schnitt bestimmen.</p>
+    <div class="formula-box" id="inter-formula"></div>
+    <div class="lab">
+      <div class="canvas-wrap"><canvas id="inter-canvas"></canvas>
+        <div class="drag-hint">o und d-Spitze ziehbar, Mittelpunkt ziehbar</div>
+      </div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <label>Radius r <span class="val" id="inter-r-val">1.60</span></label>
+          <input type="range" id="inter-r" min="0.4" max="3.5" step="0.05" value="1.6">
+        </div>
+        <div class="readout" id="inter-readout"></div>
+      </div>
+    </div>
+    <footer class="note">Δ &lt; 0: kein Schnitt · Δ = 0: Tangente · Δ &gt; 0: zwei Schnittparameter t₁,₂ = (−B ± √Δ) / 2A. Verwendet wird der kleinste gültige t innerhalb [t_min, t_max].</footer>
+  `;
+  main.appendChild(sec);
+  renderKatex(sec.querySelector('#inter-formula'),
+    `A=\\boldsymbol{d}^{T}Q\\boldsymbol{d},\\quad B=2\\boldsymbol{d}^{T}Q\\boldsymbol{o}+\\boldsymbol{b}^{T}\\boldsymbol{d},\\quad C=\\boldsymbol{o}^{T}Q\\boldsymbol{o}+\\boldsymbol{b}^{T}\\boldsymbol{o}+c,\\quad \\Delta=B^2-4AC,\\quad t_{1,2}=\\dfrac{-B\\pm\\sqrt{\\Delta}}{2A}`);
+
+  const canvas = sec.querySelector('#inter-canvas');
+  const W=600,H=340;
+  const ctx = setupCanvas(canvas,W,H);
+  const xf = makeXform(W,H,6);
+
+  const state = { o:{x:-4,y:-2}, dHandle:{x:-2.3,y:-0.6}, m:{x:0.3,y:0.2}, r:1.6 };
+  const readout = sec.querySelector('#inter-readout');
+  const rSlider = sec.querySelector('#inter-r');
+  const rVal = sec.querySelector('#inter-r-val');
+  rSlider.addEventListener('input', ()=>{state.r=parseFloat(rSlider.value); draw();});
+
+  function dirVec(){
+    const dx = state.dHandle.x - state.o.x, dy = state.dHandle.y - state.o.y;
+    const len = Math.hypot(dx,dy) || 1;
+    return [dx/len, dy/len];
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    drawGrid(ctx,W,H,xf,1);
+    rVal.textContent = fmt(state.r,2);
+
+    const Q=[[1,0],[0,1]];
+    const m=[state.m.x,state.m.y];
+    const b=[-2*m[0],-2*m[1]];
+    const c=m[0]*m[0]+m[1]*m[1]-state.r*state.r;
+    const o=[state.o.x,state.o.y];
+    const [dx,dy]=dirVec();
+    const d=[dx,dy];
+
+    const A = d[0]*Q[0][0]*d[0]+d[0]*Q[0][1]*d[1]+d[1]*Q[1][0]*d[0]+d[1]*Q[1][1]*d[1];
+    const Qo = [Q[0][0]*o[0]+Q[0][1]*o[1], Q[1][0]*o[0]+Q[1][1]*o[1]];
+    const B = 2*(d[0]*Qo[0]+d[1]*Qo[1]) + (b[0]*d[0]+b[1]*d[1]);
+    const Qo2 = Qo;
+    const C = (o[0]*Qo2[0]+o[1]*Qo2[1]) + (b[0]*o[0]+b[1]*o[1]) + c;
+    const disc = B*B - 4*A*C;
+
+    // draw surface
+    const [cx,cy]=xf.toPx(state.m.x,state.m.y);
+    ctx.save();
+    ctx.fillStyle=getCSS('--surface-fill'); ctx.strokeStyle=getCSS('--surface'); ctx.lineWidth=2.2;
+    ctx.beginPath(); ctx.arc(cx,cy, state.r*xf.scale, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    drawPoint(ctx,xf,[state.m.x,state.m.y], getCSS('--surface'), 4, 'm');
+
+    // ray
+    drawLine(ctx,xf,[o[0]-d[0]*8,o[1]-d[1]*8],[o[0]+d[0]*8,o[1]+d[1]*8], getCSS('--grid-major'),1,[3,4]);
+    drawArrow(ctx,xf,o,[o[0]+d[0]*2, o[1]+d[1]*2], getCSS('--ray'), 2.2);
+    drawPoint(ctx,xf,o, getCSS('--ray'), 6, 'o');
+    drawPoint(ctx,xf,[state.dHandle.x,state.dHandle.y], getCSS('--ray'), 5, 'd');
+
+    let status, t1=null, t2=null;
+    if(A===0){ status='entartet (A≈0)'; }
+    else if(disc < -1e-9){ status='kein Schnitt'; }
+    else {
+      const sq = Math.sqrt(Math.max(disc,0));
+      t1 = (-B - sq)/(2*A);
+      t2 = (-B + sq)/(2*A);
+      status = disc < 1e-6 ? 'Tangente' : 'zwei Schnittpunkte';
+      [t1,t2].forEach((t,i)=>{
+        if(disc<1e-6 && i===1) return;
+        const p=[o[0]+t*d[0], o[1]+t*d[1]];
+        drawPoint(ctx,xf,p, i===0? getCSS('--light'):getCSS('--text-hi'), 6, 't'+(i+1));
+      });
+    }
+
+    const statusColor = status==='kein Schnitt' ? 'danger' : (status==='Tangente' ? 'light':'ok');
+    readout.innerHTML = `
+      <div class="row"><span>A</span><span class="hi">${fmt(A,3)}</span></div>
+      <div class="row"><span>B</span><span class="hi">${fmt(B,3)}</span></div>
+      <div class="row"><span>C</span><span class="hi">${fmt(C,3)}</span></div>
+      <div class="row"><span>Δ = B²−4AC</span><span class="light">${fmt(disc,3)}</span></div>
+      <div class="row"><span>Status</span><span class="${statusColor}">${status}</span></div>
+      ${t1!==null?`<div class="row"><span>t₁</span><span class="hi">${fmt(t1,3)}</span></div>`:''}
+      ${t2!==null && status==='zwei Schnittpunkte'?`<div class="row"><span>t₂</span><span class="hi">${fmt(t2,3)}</span></div>`:''}
+    `;
+  }
+  makeDraggable(canvas, xf, {o:state.o, dHandle:state.dHandle, m:state.m}, draw);
+  draw();
+})();
+
+/* =========================================================================
+   SECTION 3.3 — NORMAL
+   ========================================================================= */
+(function(){
+  const sec = document.createElement('section');
+  sec.className='section'; sec.id='normal';
+  sec.innerHTML = `
+    <div class="eyebrow">§3.3 Gradient</div>
+    <h2>Oberflächennormale</h2>
+    <p class="lede">Der Gradient der impliziten Funktion zeigt senkrecht von der Fläche weg.
+    Bewege den Punkt entlang der Kreisoberfläche und beobachte, wie ∇f dort immer radial nach außen zeigt.</p>
+    <div class="formula-box" id="normal-formula"></div>
+    <div class="lab">
+      <div class="canvas-wrap"><canvas id="normal-canvas"></canvas></div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <label>Winkel θ auf der Fläche <span class="val" id="normal-th-val">40°</span></label>
+          <input type="range" id="normal-th" min="0" max="360" step="1" value="40">
+        </div>
+        <div class="ctrl-group">
+          <label>einfallender Strahl</label>
+          <button class="toggle-btn" id="normal-flip-toggle">Strahl aus Fläche zeigend</button>
+        </div>
+        <div class="readout" id="normal-readout"></div>
+      </div>
+    </div>
+    <footer class="note">Zeigt die Normale in dieselbe Richtung wie der einfallende Strahl (n·d &gt; 0), wird sie invertiert — so weist sie stets vom Betrachter weg von der Oberfläche.</footer>
+  `;
+  main.appendChild(sec);
+  renderKatex(sec.querySelector('#normal-formula'), `\\nabla f(\\boldsymbol{x}) = 2Q\\boldsymbol{x}+\\boldsymbol{b}, \\qquad \\boldsymbol{n} = \\dfrac{\\nabla f(\\boldsymbol{p})}{\\lVert \\nabla f(\\boldsymbol{p}) \\rVert}`);
+
+  const canvas = sec.querySelector('#normal-canvas');
+  const W=600,H=340;
+  const ctx = setupCanvas(canvas,W,H);
+  const xf = makeXform(W,H,6);
+
+  const m=[0,0], r=2;
+  const Q=[[1,0],[0,1]], b=[-2*m[0],-2*m[1]];
+  const thSlider = sec.querySelector('#normal-th');
+  const thVal = sec.querySelector('#normal-th-val');
+  const flipBtn = sec.querySelector('#normal-flip-toggle');
+  const readout = sec.querySelector('#normal-readout');
+  let incoming = false;
+
+  flipBtn.onclick = ()=>{
+    incoming = !incoming;
+    flipBtn.classList.toggle('on', incoming);
+    flipBtn.textContent = incoming ? 'Strahl in Fläche zeigend' : 'Strahl aus Fläche zeigend';
+    draw();
+  };
+  thSlider.addEventListener('input', draw);
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    drawGrid(ctx,W,H,xf,1);
+    const th = parseFloat(thSlider.value) * Math.PI/180;
+    thVal.textContent = Math.round(thSlider.value)+'°';
+    const p = [m[0]+r*Math.cos(th), m[1]+r*Math.sin(th)];
+
+    // surface
+    const [cx,cy]=xf.toPx(m[0],m[1]);
+    ctx.save();
+    ctx.fillStyle=getCSS('--surface-fill'); ctx.strokeStyle=getCSS('--surface'); ctx.lineWidth=2.2;
+    ctx.beginPath(); ctx.arc(cx,cy, r*xf.scale, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // gradient
+    let grad = [2*(Q[0][0]*p[0]+Q[0][1]*p[1])+b[0], 2*(Q[1][0]*p[0]+Q[1][1]*p[1])+b[1]];
+    const glen = Math.hypot(grad[0],grad[1]) || 1;
+    let n = [grad[0]/glen, grad[1]/glen];
+
+    // simulated incoming ray direction (points INTO the surface at p, i.e. from outside towards p)
+    const rayDir = [-n[0], -n[1]]; // ray traveling opposite outward normal = hits surface normally
+    // if "incoming" toggle flips which side the ray approaches from (simulate grazing / backface)
+    const d = incoming ? rayDir : [n[0]*0.6+0.3, n[1]*0.6-0.2]; // arbitrary alt direction not aligned
+    // decide flip per formula: if dot(n,d) > 0 flip
+    let nFinal = n.slice();
+    const dot = n[0]*d[0]+n[1]*d[1];
+    if(dot > 0){ nFinal=[-n[0],-n[1]]; }
+
+    // draw incoming ray arrow approaching p
+    const rayFrom = [p[0]+d[0]*-2.4, p[1]+d[1]*-2.4];
+    drawArrow(ctx,xf, rayFrom, p, getCSS('--ray'), 2);
+
+    drawPoint(ctx,xf,p, getCSS('--text-hi'), 6, 'p');
+    drawArrow(ctx,xf, p, [p[0]+nFinal[0]*1.4, p[1]+nFinal[1]*1.4], getCSS('--normal'), 2.6);
+
+    readout.innerHTML = `
+      <div class="row"><span>p</span><span class="hi">(${fmt(p[0])}, ${fmt(p[1])})</span></div>
+      <div class="row"><span>∇f(p) (unnormiert)</span><span class="hi">(${fmt(grad[0])}, ${fmt(grad[1])})</span></div>
+      <div class="row"><span>n·d</span><span class="light">${fmt(dot,3)}</span></div>
+      <div class="row"><span>invertiert?</span><span class="${dot>0?'danger':'ok'}">${dot>0?'ja':'nein'}</span></div>
+      <div class="row"><span>n (final)</span><span class="ok">(${fmt(nFinal[0])}, ${fmt(nFinal[1])})</span></div>
+    `;
+  }
+  draw();
+})();
+
+/* =========================================================================
+   SECTION 3.4 — CAMERA
+   ========================================================================= */
+(function(){
+  const sec = document.createElement('section');
+  sec.className='section'; sec.id='camera';
+  sec.innerHTML = `
+    <div class="eyebrow">§3.4 Projektion</div>
+    <h2>Perspektivische Kamera</h2>
+    <p class="lede">Der vertikale Sichtwinkel θ bestimmt die Höhe der Bildebene in Entfernung 1 vor der Kamera.
+    Größeres θ → mehr Szene sichtbar, aber stärkere Verzerrung an den Rändern.</p>
+    <div class="formula-box" id="cam-formula"></div>
+    <div class="lab">
+      <div class="canvas-wrap"><canvas id="cam-canvas"></canvas></div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <label>Sichtwinkel θ <span class="val" id="cam-th-val">60°</span></label>
+          <input type="range" id="cam-th" min="10" max="170" step="1" value="60">
+        </div>
+        <div class="ctrl-group">
+          <label>Seitenverhältnis (W:H) <span class="val" id="cam-ar-val">1.78</span></label>
+          <input type="range" id="cam-ar" min="0.5" max="2.5" step="0.01" value="1.78">
+        </div>
+        <div class="readout" id="cam-readout"></div>
+      </div>
+    </div>
+    <footer class="note">Die abgebildeten Strahlen laufen von der Kamera durch gleichmäßig verteilte Punkte der Bildebene — genau die Primärstrahlen, die pro Pixel erzeugt werden.</footer>
+  `;
+  main.appendChild(sec);
+  renderKatex(sec.querySelector('#cam-formula'), `h = 2\\tan\\!\\left(\\dfrac{\\theta}{2}\\right)`);
+
+  const canvas = sec.querySelector('#cam-canvas');
+  const W=600,H=340;
+  const ctx = setupCanvas(canvas,W,H);
+  const xf = makeXform(W,H,3);
+
+  const thSlider = sec.querySelector('#cam-th');
+  const thVal = sec.querySelector('#cam-th-val');
+  const arSlider = sec.querySelector('#cam-ar');
+  const arVal = sec.querySelector('#cam-ar-val');
+  const readout = sec.querySelector('#cam-readout');
+  thSlider.addEventListener('input', draw);
+  arSlider.addEventListener('input', draw);
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    drawGrid(ctx,W,H,xf,0.5);
+    const theta = parseFloat(thSlider.value)*Math.PI/180;
+    thVal.textContent = Math.round(thSlider.value)+'°';
+    const ar = parseFloat(arSlider.value);
+    arVal.textContent = fmt(ar,2);
+    const h = 2*Math.tan(theta/2);
+    const wgt = h*ar;
+
+    const eye=[-2.2,0];
+    const planeX = -0.2;
+    // plane vertical extent (project width onto the vertical 2D view — show height h directly)
+    const top=[planeX, h/2], bot=[planeX,-h/2];
+
+    drawPoint(ctx,xf,eye, getCSS('--ray'), 6, 'Auge');
+    drawLine(ctx,xf, top, bot, getCSS('--surface'), 2.4);
+
+    const N=9;
+    for(let i=0;i<N;i++){
+      const f = i/(N-1);
+      const y = -h/2 + f*h;
+      const target=[planeX,y];
+      const dir=[target[0]-eye[0], target[1]-eye[1]];
+      const len=Math.hypot(dir[0],dir[1]);
+      const ext=[eye[0]+dir[0]/len*3.6, eye[1]+dir[1]/len*3.6];
+      drawLine(ctx,xf,eye,ext, getCSS('--ray'), 1, [2,3]);
+    }
+    drawPoint(ctx,xf,top, getCSS('--surface'), 4);
+    drawPoint(ctx,xf,bot, getCSS('--surface'), 4);
+
+    readout.innerHTML = `
+      <div class="row"><span>θ</span><span class="hi">${Math.round(thSlider.value)}°</span></div>
+      <div class="row"><span>h = 2·tan(θ/2)</span><span class="ok">${fmt(h,3)}</span></div>
+      <div class="row"><span>Breite = h · Seitenverh.</span><span class="light">${fmt(wgt,3)}</span></div>
+    `;
+  }
+  draw();
+})();
+
+/* =========================================================================
+   SECTION 3.5 — LAMBERT LIGHTING
+   ========================================================================= */
+(function(){
+  const sec = document.createElement('section');
+  sec.className='section'; sec.id='light';
+  sec.innerHTML = `
+    <div class="eyebrow">§3.5 Schattierung</div>
+    <h2>Lambert-Beleuchtung</h2>
+    <p class="lede">Die Helligkeit eines Punktes ergibt sich aus dem Skalarprodukt von Normale und Lichtrichtung,
+    plus einem konstanten Ambient-Anteil. Drehe das Licht um die Fläche.</p>
+    <div class="formula-box" id="light-formula"></div>
+    <div class="lab">
+      <div class="canvas-wrap"><canvas id="light-canvas"></canvas></div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <label>Lichtwinkel <span class="val" id="light-ang-val">45°</span></label>
+          <input type="range" id="light-ang" min="0" max="360" step="1" value="45">
+        </div>
+        <div class="ctrl-group">
+          <label>Ambient k_a <span class="val" id="light-ka-val">0.10</span></label>
+          <input type="range" id="light-ka" min="0" max="0.5" step="0.01" value="0.1">
+        </div>
+        <div class="readout" id="light-readout"></div>
+      </div>
+    </div>
+    <footer class="note">Da n und l normiert sind, entspricht n·l dem Kosinus des Winkels zwischen ihnen — steht das Licht seitlich (Winkel ≥ 90°), liefert max(0, n·l) den Wert 0.</footer>
+  `;
+  main.appendChild(sec);
+  renderKatex(sec.querySelector('#light-formula'), `I_{\\text{diff}} = \\max(0, \\boldsymbol{n}\\cdot\\boldsymbol{l}) \\qquad \\boldsymbol{C} = \\text{clip}\\big(k_a\\boldsymbol{C}_{obj} + I_{\\text{diff}}\\boldsymbol{C}_{obj},\\,0,\\,1\\big)`);
+
+  const canvas = sec.querySelector('#light-canvas');
+  const W=600,H=340;
+  const ctx = setupCanvas(canvas,W,H);
+  const xf = makeXform(W,H,4);
+
+  const angSlider = sec.querySelector('#light-ang');
+  const angVal = sec.querySelector('#light-ang-val');
+  const kaSlider = sec.querySelector('#light-ka');
+  const kaVal = sec.querySelector('#light-ka-val');
+  const readout = sec.querySelector('#light-readout');
+  angSlider.addEventListener('input', draw);
+  kaSlider.addEventListener('input', draw);
+
+  const objColor = [232,110,60]; // warm orange, matches ray accent family
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    drawGrid(ctx,W,H,xf,1);
+    const ang = parseFloat(angSlider.value)*Math.PI/180;
+    angVal.textContent = Math.round(angSlider.value)+'°';
+    const ka = parseFloat(kaSlider.value);
+    kaVal.textContent = fmt(ka,2);
+
+    const n=[0,1]; // surface point normal, fixed pointing up
+    const l=[Math.cos(ang), Math.sin(ang)];
+    const diff = Math.max(0, n[0]*l[0]+n[1]*l[1]);
+    const shade = c => Math.max(0,Math.min(1, ka*(c/255) + diff*(c/255)))*255;
+    const col = objColor.map(shade).map(Math.round);
+
+    // draw surface disc
+    const p=[0,0];
+    const [cx,cy]=xf.toPx(p[0],p[1]);
+    ctx.save();
+    ctx.fillStyle=`rgb(${col[0]},${col[1]},${col[2]})`;
+    ctx.beginPath(); ctx.arc(cx,cy,60,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle=getCSS('--grid-major'); ctx.lineWidth=1.5; ctx.stroke();
+    ctx.restore();
+
+    drawArrow(ctx,xf,p,[n[0]*1.6,n[1]*1.6], getCSS('--normal'), 2.4);
+    const lightPos=[l[0]*3.2, l[1]*3.2];
+    drawPoint(ctx,xf,lightPos, getCSS('--light'), 8, 'Licht');
+    drawLine(ctx,xf,lightPos,p, getCSS('--light'), 1.4, [2,3]);
+
+    readout.innerHTML = `
+      <div class="row"><span>n</span><span class="hi">(0.00, 1.00)</span></div>
+      <div class="row"><span>l</span><span class="hi">(${fmt(l[0])}, ${fmt(l[1])})</span></div>
+      <div class="row"><span>n · l</span><span class="light">${fmt(n[0]*l[0]+n[1]*l[1],3)}</span></div>
+      <div class="row"><span>I_diff</span><span class="ok">${fmt(diff,3)}</span></div>
+      <div class="row"><span>k_a</span><span class="hi">${fmt(ka,2)}</span></div>
+      <div class="row"><span>Farbe (RGB)</span><span class="hi">${col[0]}, ${col[1]}, ${col[2]}</span></div>
+    `;
+  }
+  draw();
+})();
+
+/* =========================================================================
+   SECTION 3.6 — SHADOW RAYS
+   ========================================================================= */
+(function(){
+  const sec = document.createElement('section');
+  sec.className='section'; sec.id='shadow';
+  sec.innerHTML = `
+    <div class="eyebrow">§3.6 Sichtbarkeit</div>
+    <h2>Schattenstrahlen &amp; Toleranz</h2>
+    <p class="lede">Vom Schnittpunkt wird ein zweiter Strahl zur Lichtquelle geschickt. Trifft er zuvor ein Objekt,
+    liegt der Punkt im Schatten. Der Startpunkt wird leicht entlang der Normale verschoben, um Selbstschnitte
+    durch numerisches Rauschen zu vermeiden. Ziehe Licht und Hindernis.</p>
+    <div class="formula-box" id="shadow-formula"></div>
+    <div class="lab">
+      <div class="canvas-wrap"><canvas id="shadow-canvas"></canvas>
+        <div class="drag-hint">Licht und Hindernis ziehbar</div>
+      </div>
+      <div class="controls">
+        <div class="ctrl-group">
+          <label>ε (Offset, vergrößert zur Anschauung) <span class="val" id="shadow-eps-val">0.15</span></label>
+          <input type="range" id="shadow-eps" min="0" max="0.6" step="0.01" value="0.15">
+        </div>
+        <div class="readout" id="shadow-readout"></div>
+      </div>
+    </div>
+    <footer class="note">In der Implementierung ist ε = 10⁻⁴ — hier stark vergrößert dargestellt, damit der Effekt sichtbar bleibt.</footer>
+  `;
+  main.appendChild(sec);
+  renderKatex(sec.querySelector('#shadow-formula'), `\\boldsymbol{o}_{shadow} = \\boldsymbol{p} + \\varepsilon\\boldsymbol{n}`);
+
+  const canvas = sec.querySelector('#shadow-canvas');
+  const W=600,H=340;
+  const ctx = setupCanvas(canvas,W,H);
+  const xf = makeXform(W,H,6);
+
+  const groundY = -1.5;
+  const state = { light:{x:2.6,y:2.4}, occ:{x:0.6,y:-0.4}, occR:0.7 };
+  const p = [-1.2, groundY]; // surface point on ground
+  const n = [0,1];
+  const epsSlider = sec.querySelector('#shadow-eps');
+  const epsVal = sec.querySelector('#shadow-eps-val');
+  const readout = sec.querySelector('#shadow-readout');
+  epsSlider.addEventListener('input', draw);
+
+  function segCircleHit(a, b, center, r){
+    // returns true if segment a->b intersects circle
+    const d=[b[0]-a[0], b[1]-a[1]];
+    const f=[a[0]-center[0], a[1]-center[1]];
+    const A=d[0]*d[0]+d[1]*d[1];
+    const B=2*(f[0]*d[0]+f[1]*d[1]);
+    const C=(f[0]*f[0]+f[1]*f[1])-r*r;
+    let disc=B*B-4*A*C;
+    if(disc<0) return false;
+    disc=Math.sqrt(disc);
+    const t1=(-B-disc)/(2*A), t2=(-B+disc)/(2*A);
+    return (t1>1e-4 && t1<1-1e-4) || (t2>1e-4 && t2<1-1e-4) || (t1<0 && t2>1);
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    drawGrid(ctx,W,H,xf,1);
+    const eps = parseFloat(epsSlider.value);
+    epsVal.textContent = fmt(eps,2);
+
+    // ground
+    drawLine(ctx,xf,[-6,groundY],[6,groundY], getCSS('--grid-major'), 2);
+
+    // occluder
+    const [ox,oy]=xf.toPx(state.occ.x,state.occ.y);
+    ctx.save();
+    ctx.fillStyle='rgba(255,111,156,0.16)'; ctx.strokeStyle=getCSS('--normal'); ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(ox,oy,state.occR*xf.scale,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    const oShadow=[p[0]+eps*n[0], p[1]+eps*n[1]];
+    const blocked = segCircleHit(oShadow, [state.light.x,state.light.y], [state.occ.x,state.occ.y], state.occR);
+
+    drawLine(ctx,xf, oShadow, [state.light.x,state.light.y], blocked?getCSS('--danger'):getCSS('--ok'), 2, blocked?[5,4]:[]);
+    drawPoint(ctx,xf, p, getCSS('--surface'), 6, 'p');
+    drawPoint(ctx,xf, oShadow, getCSS('--text-hi'), 4, 'o_shadow');
+    drawArrow(ctx,xf, p, [p[0]+n[0]*0.7,p[1]+n[1]*0.7], getCSS('--normal'), 2);
+    drawPoint(ctx,xf, [state.light.x,state.light.y], getCSS('--light'), 8, 'Licht');
+
+    // shaded surface point color
+    ctx.save();
+    const [ppx,ppy]=xf.toPx(p[0],p[1]);
+    ctx.fillStyle = blocked ? '#3a3f52' : '#f2c94c';
+    ctx.beginPath(); ctx.arc(ppx,ppy,7,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    readout.innerHTML = `
+      <div class="row"><span>p</span><span class="hi">(${fmt(p[0])}, ${fmt(p[1])})</span></div>
+      <div class="row"><span>o_shadow = p + ε·n</span><span class="hi">(${fmt(oShadow[0])}, ${fmt(oShadow[1])})</span></div>
+      <div class="row"><span>Status</span><span class="${blocked?'danger':'ok'}">${blocked?'im Schatten (Ambient)':'beleuchtet'}</span></div>
+    `;
+  }
+  makeDraggable(canvas, xf, {light:state.light, occ:state.occ}, draw);
+  draw();
+})();
+
+/* init */
+showSection('ray');
+</script>
+</body>
+</html>

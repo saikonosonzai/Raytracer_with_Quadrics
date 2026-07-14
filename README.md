@@ -157,6 +157,28 @@ Vor dem Rendern werden zwei einfache Tests ausgeführt:
 
 Dadurch kann überprüft werden, ob die Berechnung der Schnittpunkte erwartungsgemäß funktioniert.
 
+## Interaktives Lerntool
+
+Zur Unterstützung des Verständnisses der in diesem Projekt verwendeten mathematischen Grundlagen steht eine interaktive Lernseite zur Verfügung.
+
+Das **Quadric Lab** visualisiert die zentralen Konzepte der Implementierung:
+
+- Strahlgleichung
+- Allgemeine Quadrikdarstellung
+- Strahl–Quadrik-Schnitt
+- Oberflächennormalen (Gradient)
+- Perspektivische Kamera
+- Lambert-Beleuchtung
+- Schattenstrahlen
+
+Die Seite dient ausschließlich als ergänzende Lern- und Visualisierungshilfe und ist **nicht Bestandteil der eingereichten Implementierung oder des technischen Berichts**.
+
+### Lerntool öffnen
+
+**GitHub Pages:**
+
+https://saikonosonzai.github.io/Raytracer_with_Quadrics/
+
 ---
 
 ## KI-Nutzung
@@ -164,6 +186,10 @@ Dadurch kann überprüft werden, ob die Berechnung der Schnittpunkte erwartungsg
 Die mathematischen Grundlagen, Formeln und deren Anwendung wurden eigenständig recherchiert und implementiert.
 
 KI wurde ausschließlich zur Überarbeitung des vorhandenen Python-Codes hinsichtlich Struktur, Lesbarkeit, Benennung und Wartbarkeit verwendet. Die mathematischen Berechnungen sowie die Funktionalität des Raytracers wurden dabei nicht verändert.
+
+Zusätzlich wurde mit KI-Unterstützung eine interaktive Lern- und Visualisierungshilfe erstellt. Das sogenannte **Quadric Lab** veranschaulicht die im Projekt verwendeten mathematischen Konzepte, darunter die Strahlgleichung, die allgemeine Quadrikdarstellung, Strahl–Quadrik-Schnittpunkte, Oberflächennormalen, Lambert-Beleuchtung und Schattenstrahlen.
+
+Das Lerntool dient ausschließlich der Nachbereitung und dem besseren Verständnis der bereits im Bericht beschriebenen Inhalte. Es ist nicht Bestandteil der eingereichten Implementierung oder des technischen Berichts.
 
 ---
 

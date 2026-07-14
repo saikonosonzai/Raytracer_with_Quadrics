@@ -177,7 +177,7 @@ Die Seite dient ausschließlich als ergänzende Lern- und Visualisierungshilfe u
 
 **GitHub Pages:**
 
-https://saikonosonzai.github.io/Raytracer_with_Quadrics/
+[https://saikonosonzai.github.io/Raytracer_with_Quadrics/](https://saikonosonzai.github.io/Raytracer_with_Quadrics/index.html)
 
 ---
 
